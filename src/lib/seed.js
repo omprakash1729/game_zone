@@ -43,6 +43,6 @@ export const SEED_GAMES = [
     id: 'spider-man-2', title: "Marvel's Spider-Man 2", genre: 'Action · Open World',
     tagline: 'Swing through a living New York.',
     description: 'Two heroes, one city. Web-swing across Manhattan and Brooklyn.',
-    ...STD, sort_order: 7, accent: '#e62429', shape: 'spidey', image_url: null,
+    ...STD, sort_order: 7, accent: '#e62429', shape: 'spidey', image_url: '/games/spider-man-2.webp',
   },
 ];

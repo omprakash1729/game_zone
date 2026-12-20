@@ -20,8 +20,9 @@ export const SHAPE_FILES = {
   ninja: '/characters/ninja.webp',
   car: '/characters/car.webp',
   samurai: '/characters/samurai.webp',
+  spidey: '/characters/spidey.webp',
 };
-export const SHAPE_KEYS = [...Object.keys(SHAPE_FILES), 'spidey', 'logo'];
+export const SHAPE_KEYS = [...Object.keys(SHAPE_FILES), 'logo'];
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -45,7 +46,6 @@ function canvasFromImage(img, maxDim = 420) {
 /** Text formations: key → lines and colour. 'logo' uses the shop name. */
 const TEXT_SHAPES = {
   logo: (brand) => ({ lines: brand.split(' '), color: '#ffc400' }),
-  spidey: () => ({ lines: ['SPIDER-MAN', '2'], color: '#e62429' }),
 };
 
 async function textCanvas(lines, color) {

@@ -45,7 +45,7 @@ function Login({ onSignedIn }) {
     setBusy(true);
     setError(null);
     try {
-      onSignedIn(await api.signIn(email.trim(), password));
+      onSignedIn(await api.signIn(email.trim(), password.trim())); // stray spaces from copy-paste
     } catch (err) {
       setError(friendlyError(err));
     } finally {

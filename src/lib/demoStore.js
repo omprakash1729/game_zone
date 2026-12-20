@@ -6,7 +6,7 @@ import {
   ACTIVE_STATUSES, DEFAULT_SETTINGS, freeStation, normalizePhone, nowInTZ, addDays, hourlyRate,
 } from './booking.js';
 
-const KEY = 'gz-demo-db-v3';
+const KEY = 'gz-demo-db-v4';
 const SESSION_KEY = 'gz-demo-admin';
 export const DEMO_ADMIN_EMAIL = 'admin@gamezone.local';
 const DEMO_ADMIN_PASSWORD = import.meta.env?.VITE_DEMO_ADMIN_PASSWORD || 'gamezone';

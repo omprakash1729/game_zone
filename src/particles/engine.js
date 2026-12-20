@@ -116,6 +116,34 @@ const emberFragment = /* glsl */ `
   }
 `;
 
+// Background dust: always on screen, behind every formation, slowly rising and twinkling.
+const dustVertex = /* glsl */ `
+  attribute vec4 aSeed;
+  uniform float uTime;
+  uniform vec2  uView;
+  uniform float uSize;
+  uniform float uPixelRatio;
+  uniform float uDust;
+  varying vec3  vColor;
+  varying float vAlpha;
+  void main() {
+    float fy = fract(aSeed.y + uTime * (0.004 + aSeed.z * 0.008));
+    float fx = fract(aSeed.x + uTime * 0.002 * (aSeed.w - 0.5));
+    vec3 pos = vec3(
+      (fx - 0.5) * uView.x + sin(uTime * 0.25 + aSeed.y * 20.0) * 0.25,
+      (fy - 0.5) * uView.y,
+      (aSeed.z - 0.5) * 3.0
+    );
+    float twinkle = 0.55 + 0.45 * sin(uTime * (0.6 + aSeed.z * 1.8) + aSeed.x * 50.0);
+    float edge = smoothstep(0.0, 0.08, fy) * smoothstep(1.0, 0.9, fy);
+    vAlpha = (0.25 + 0.55 * aSeed.w) * twinkle * edge * uDust;
+    vColor = mix(vec3(0.78, 0.76, 0.72), vec3(1.0, 0.78, 0.35), step(0.86, aSeed.w));
+    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = uSize * (0.6 + aSeed.w * 0.9) * uPixelRatio * (19.0 / -mv.z);
+  }
+`;
+
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -206,6 +234,24 @@ export class ParticleEngine {
     this.embers = new THREE.Points(eg, this.emberMaterial);
     this.embers.frustumCulled = false;
     this.syncEmbers();
+
+    // dust layer lives in screen space (outside the group) so it never follows a formation
+    const nd = mobile ? 650 : 1700;
+    const dg = new THREE.BufferGeometry();
+    dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nd * 3), 3));
+    dg.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(nd * 4).map(() => Math.random()), 4));
+    this.dustGeometry = dg;
+    this.dustUniforms = {
+      uTime: shared.uTime,
+      uPixelRatio: shared.uPixelRatio,
+      uView: { value: new THREE.Vector2(this.visW * 1.1, this.visH * 1.1) },
+      uSize: { value: mobile ? 2.2 : 1.8 },
+      uDust: { value: 1 },
+    };
+    this.dustMaterial = new THREE.ShaderMaterial({ vertexShader: dustVertex, fragmentShader: emberFragment, uniforms: this.dustUniforms, transparent: true, depthWrite: false });
+    this.dust = new THREE.Points(dg, this.dustMaterial);
+    this.dust.frustumCulled = false;
+    this.scene.add(this.dust);
 
     this.group = new THREE.Group();
     this.group.add(this.points, this.embers);
@@ -307,6 +353,7 @@ export class ParticleEngine {
     this.camera.updateProjectionMatrix();
     this.visH = 2 * this.camera.position.z * Math.tan(THREE.MathUtils.degToRad(17.5));
     this.visW = this.visH * this.camera.aspect;
+    this.dustUniforms?.uView.value.set(this.visW * 1.1, this.visH * 1.1);
     if (this.shapes?.field) this.shapes.field = fieldShape(this.count, this.visW * 1.1, this.visH * 1.1);
   }
 
@@ -379,6 +426,8 @@ export class ParticleEngine {
     this.material.dispose();
     this.emberGeometry.dispose();
     this.emberMaterial.dispose();
+    this.dustGeometry.dispose();
+    this.dustMaterial.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

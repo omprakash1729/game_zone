@@ -51,7 +51,7 @@ insert into public.games (id, title, tagline, description, genre, price_1, price
  ('nba-2k27', 'NBA 2K27', 'Run the court with your crew.', 'Pick your squad, call the plays and settle it on the hardwood.', 'Sports', 150, 200, 250, 3, 4, '#ff3b3b', 'ball', '/games/nba-2k27.webp'),
  ('asphalt-8', 'Asphalt 8: Airborne', 'Nitro on. Rivals off.', 'High-speed arcade racing with jumps, drifts and supercars. Race your friends head to head.', 'Racing', 150, 200, 250, 3, 5, '#ff3b30', 'car', '/games/asphalt-8.webp'),
  ('ghost-of-tsushima', 'Ghost of Tsushima', 'Honour dies on the battlefield.', 'Duel, sneak and ride across feudal Japan as the last samurai of Tsushima.', 'Action · Samurai', 150, 200, 250, 3, 6, '#e8e2d4', 'samurai', '/games/ghost-of-tsushima.webp'),
- ('spider-man-2', 'Marvel''s Spider-Man 2', 'Swing through a living New York.', 'Two heroes, one city. Web-swing across Manhattan and Brooklyn.', 'Action · Open World', 150, 200, 250, 3, 7, '#e62429', 'spidey', null)
+ ('spider-man-2', 'Marvel''s Spider-Man 2', 'Swing through a living New York.', 'Two heroes, one city. Web-swing across Manhattan and Brooklyn.', 'Action · Open World', 150, 200, 250, 3, 7, '#e62429', 'spidey', '/games/spider-man-2.webp')
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------
