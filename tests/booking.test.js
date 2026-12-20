@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bookingsToCSV, buildWhatsAppMessage, computeSlots, freeStation, hourlyRate, normalizePhone,
-  totalFor, validateBooking, whatsappUrl, nowInTZ, fmtRange,
+  isFlatRate, totalFor, validateBooking, whatsappUrl, nowInTZ, fmtRange,
 } from '../src/lib/booking.js';
 import { SEED_GAMES } from '../src/lib/seed.js';
 
@@ -16,7 +16,9 @@ test('price is per group per hour, by player count', () => {
   assert.equal(hourlyRate(spidey, 2), 200);
   assert.equal(hourlyRate(spidey, 3), 250);
   assert.equal(totalFor(spidey, 2, 120), 400); // the example from the brief
-  assert.equal(totalFor(gta, 3, 120), 20);
+  assert.equal(totalFor(gta, 3, 120), 280); // flat ₹140/hr for any group
+  assert.equal(isFlatRate(gta), true);
+  assert.equal(isFlatRate(spidey), false);
   assert.equal(totalFor(spidey, 1, 90), 225);
 });
 
