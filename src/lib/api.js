@@ -76,9 +76,9 @@ const real = {
       }),
     );
   },
-  async signIn(email, password) {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message);
+  async signIn(login, password) {
+    const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail(login), password });
+    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Wrong username or password.' : error.message);
     const ok = unwrap(await supabase.rpc('is_admin'));
     if (!ok) {
       await supabase.auth.signOut();
@@ -116,5 +116,15 @@ const real = {
     return () => supabase.removeChannel(ch);
   },
 };
+
+/**
+ * Staff can sign in with a plain username ("Vijay Game Zone"); Supabase needs an email,
+ * so usernames map to an internal address that never receives mail.
+ */
+export function loginEmail(login) {
+  const v = String(login || '').trim();
+  if (v.includes('@')) return v.toLowerCase();
+  return `${v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}@admin.gamezone.local`;
+}
 
 export const api = DEMO_MODE ? demo : real;

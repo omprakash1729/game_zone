@@ -58,8 +58,8 @@ function Login({ onSignedIn }) {
         <Logo className="text-3xl" />
         <p className="hud mt-2 text-mute">Control room · staff only</p>
         <label className="mt-8 block">
-          <span className="hud mb-2 block text-mute">Email</span>
-          <input className="field" type="email" autoComplete="username" required={!DEMO_MODE} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <span className="hud mb-2 block text-mute">Username</span>
+          <input className="field" type="text" autoComplete="username" autoCapitalize="off" spellCheck={false} required={!DEMO_MODE} value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="mt-4 block">
           <span className="hud mb-2 block text-mute">Password</span>
@@ -69,7 +69,7 @@ function Login({ onSignedIn }) {
         <button className="btn mt-6 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         {DEMO_MODE && (
           <p className="mt-5 border-l-2 border-acid pl-3 text-xs text-mute">
-            Demo mode: any email works, password is set by <code className="text-bone">VITE_DEMO_ADMIN_PASSWORD</code> (default <code className="text-bone">gamezone</code>). Connect Supabase for real accounts.
+            Demo mode: any username works, password is set by <code className="text-bone">VITE_DEMO_ADMIN_PASSWORD</code> (default <code className="text-bone">gamezone</code>). Connect Supabase for real accounts.
           </p>
         )}
       </form>
@@ -126,7 +126,7 @@ function Dashboard({ user, onSignOut }) {
             {DEMO_MODE && <span className="hud border border-acid/50 px-2 py-1 text-acid">Demo</span>}
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden text-xs text-mute md:inline">{user.email}</span>
+            <span className="hidden text-xs text-mute md:inline">{user.user_metadata?.username || user.email}</span>
             <a href="/" className="hud hidden text-mute hover:text-bone sm:inline">View site</a>
             <button type="button" onClick={onSignOut} className="hud border border-line px-3 py-2 hover:border-blood hover:text-blood">Sign out</button>
           </div>
