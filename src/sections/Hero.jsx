@@ -1,70 +1,81 @@
-import { motion } from 'framer-motion';
-import { useStage } from '../particles/ParticleStage.jsx';
-import { fmtTime } from '../lib/booking.js';
+import { useEffect, useState } from 'react';
+import ParticleCanvas from '../particles/ParticleCanvas.jsx';
+import BookingCard from './BookingCard.jsx';
+import { BRAND } from '../components/Chrome.jsx';
+import { fmtMoney, fmtTime } from '../lib/booking.js';
 
-const rise = (d = 0) => ({
-  initial: { y: '110%' },
-  animate: { y: '0%' },
-  transition: { duration: 1.1, delay: d, ease: [0.16, 1, 0.3, 1] },
-});
-const fade = (d = 0) => ({
-  initial: { opacity: 0, y: 14 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.8, delay: d, ease: [0.16, 1, 0.3, 1] },
-});
+export default function Hero({ games, settings, gameId, setGameId, players, setPlayers }) {
+  const list = games || [];
+  const showcase = list.filter((g) => g.shape && g.shape !== 'logo');
+  const [auto, setAuto] = useState(-1); // -1 = brand logo, then cycles through the games
 
-export default function Hero({ settings }) {
-  const stage = useStage({ shape: 'web', side: 1 });
+  // idle showcase: logo first, then each game, until the visitor picks one
+  useEffect(() => {
+    if (gameId || !showcase.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const t = setTimeout(() => setAuto((i) => (i + 1) % showcase.length), auto === -1 ? 3200 : 6500);
+    return () => clearTimeout(t);
+  }, [auto, gameId, showcase.length]);
+
+  const shown = gameId ? list.find((g) => g.id === gameId) : auto >= 0 ? showcase[auto % showcase.length] : null;
+  const shape = shown?.shape || 'logo';
+  const accent = shown?.accent || '#ffc400';
+
   return (
-    <section id="top" ref={stage} className="relative z-10 flex min-h-[100svh] items-end md:items-center">
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-ink via-ink/70 to-transparent md:hidden" />
-      <div className="relative mx-auto w-full max-w-[1400px] px-5 pb-20 pt-28 md:px-10 md:pb-10">
-        <motion.p {...fade(0.1)} className="hud flex items-center gap-3 text-mute">
-          <span className="live-dot" />
-          PS5 sessions · open {fmtTime(settings.open_min)} – {fmtTime(settings.close_min)}
-        </motion.p>
+    <section id="top" className="relative overflow-hidden pt-16">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-[background] duration-1000"
+        style={{ background: `radial-gradient(55% 60% at 30% 50%, ${accent}1f, transparent 70%)` }}
+      />
+      <div className="relative mx-auto grid max-w-[1320px] grid-cols-[minmax(0,1fr)] gap-6 px-5 pb-12 pt-6 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-12 lg:px-8 lg:pb-8">
+        <div className="flex min-w-0 flex-col lg:h-[calc(100svh-7rem)] lg:max-h-[860px]">
+          <div>
+            <p className="flex items-center gap-2 text-xs font-medium text-mute">
+              <span className="live-dot" /> PS5 sessions · open {fmtTime(settings.open_min)} – {fmtTime(settings.close_min)}
+            </p>
+            <h1 className="mt-3 font-display text-[34px] leading-[1.05] sm:text-5xl xl:text-[56px]">
+              Your game. Your session. <span className="glow-text text-brand">Your zone.</span>
+            </h1>
+            <p className="mt-3 max-w-md text-sm text-mute sm:text-[15px]">Pick a game, choose a slot and confirm on WhatsApp. Booking takes under a minute.</p>
+          </div>
 
-        <h1 className="mt-5 font-display uppercase leading-[0.82]">
-          <span className="block overflow-hidden pb-1">
-            <motion.span {...rise(0.15)} className="fill-text fill-hero block text-[27vw] sm:text-[22vw] md:text-[11.5rem] lg:text-[13.5rem]">Game</motion.span>
-          </span>
-          <span className="block overflow-hidden pb-1">
-            <motion.span {...rise(0.3)} className="fill-text fill-hero block text-[27vw] sm:text-[22vw] md:text-[11.5rem] lg:text-[13.5rem]" style={{ animationDelay: '-2s' }}>
-              Zone
-            </motion.span>
-          </span>
-        </h1>
+          <ParticleCanvas
+            shape={shape}
+            fallbackSrc={shown?.shape && shown.shape !== 'logo' ? `/characters/${shown.shape}.webp` : null}
+            className="mt-2 h-[40svh] min-h-[280px] lg:h-auto lg:min-h-[380px] lg:flex-1"
+          />
 
-        <motion.p {...fade(0.6)} className="mt-6 font-hud text-[11px] font-bold tracking-[0.28em] sm:text-sm">
-          YOUR GAME. <span className="neon-red text-blood">YOUR SESSION.</span> <span className="neon-blue text-volt">YOUR ZONE.</span>
-        </motion.p>
-        <motion.p {...fade(0.72)} className="mt-4 max-w-md text-[15px] leading-relaxed text-bone/70 md:text-base">
-          Step into the ultimate gaming experience. Choose your favourite game, book your session and get ready to play.
-        </motion.p>
+          <div className="mt-2 flex items-center gap-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-mute">{gameId ? 'Your pick' : 'Now showing'}</p>
+              <p className="truncate font-semibold">
+                {shown?.title || BRAND}
+                {shown && <span className="ml-2 text-sm font-normal text-mute">from {fmtMoney(shown.price_1)}/hr</span>}
+              </p>
+            </div>
+            <div className="no-scrollbar ml-auto flex gap-1.5 overflow-x-auto" role="group" aria-label="Choose a game">
+              {list.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  title={g.title}
+                  aria-label={g.title}
+                  aria-pressed={shown?.id === g.id}
+                  onClick={() => setGameId(g.id)}
+                  className={`h-10 w-10 shrink-0 overflow-hidden rounded-lg border-2 transition ${shown?.id === g.id ? 'border-brand' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                  style={{ background: g.accent }}
+                >
+                  {g.image_url ? <img src={g.image_url} alt="" className="h-full w-full object-cover" /> : <span className="text-[10px] font-bold text-black">{g.title.replace(/[^A-Z0-9]/g, '').slice(0, 3)}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
 
-        <motion.div {...fade(0.85)} className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <a href="#book" className="btn">Book your session <Arrow /></a>
-          <a href="#games" className="btn btn-ghost">Explore games</a>
-        </motion.div>
+        <div id="book" className="min-w-0 scroll-mt-20">
+          <BookingCard games={games} settings={settings} gameId={gameId} setGameId={setGameId} players={players} setPlayers={setPlayers} />
+        </div>
       </div>
-
-      <a href="#games" aria-label="Scroll to games" className="absolute bottom-6 right-5 hidden items-center gap-3 md:right-10 md:flex">
-        <span className="hud text-mute">Scroll</span>
-        <span className="relative h-12 w-px overflow-hidden bg-line">
-          <span className="absolute inset-x-0 top-0 h-1/2 bg-neon" style={{ animation: 'drop 1.8s cubic-bezier(.6,0,.2,1) infinite' }} />
-        </span>
-      </a>
-      <p className="hud pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rotate-90 origin-right text-mute/50 lg:block">
-        particle.sys // form 01 // web
-      </p>
     </section>
-  );
-}
-
-export function Arrow() {
-  return (
-    <svg width="18" height="10" viewBox="0 0 18 10" fill="none" aria-hidden="true">
-      <path d="M0 5h16M12 1l4 4-4 4" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
   );
 }

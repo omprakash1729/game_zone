@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, friendlyError } from '../lib/api.js';
 import { fmtMoney } from '../lib/booking.js';
 
-const SHAPES = ['web', 'warrior', 'ball', 'ninja', 'assault', 'ghost', 'vice', 'controller'];
+const SHAPES = ['vice', 'warrior', 'ninja', 'ball', 'car', 'samurai', 'logo'];
 const int = (v) => Math.max(0, Math.round(Number(v) || 0));
 
 export default function GamesAdmin({ games, reload }) {
@@ -17,7 +17,7 @@ export default function GamesAdmin({ games, reload }) {
         <button type="button" onClick={() => setAdding(true)} className="btn !min-h-[44px] !text-[10px]">+ Add game</button>
       </div>
       <div className="mt-6 space-y-3">
-        {adding && <GameRow isNew game={{ id: '', title: '', tagline: '', description: '', genre: '', price_1: 150, price_2: 200, price_3: 250, max_players: 3, active: true, sort_order: games.length + 1, accent: '#22f3ff', shape: 'controller', image_url: '' }} onSaved={() => { setAdding(false); reload(); }} onCancel={() => setAdding(false)} />}
+        {adding && <GameRow isNew game={{ id: '', title: '', tagline: '', description: '', genre: '', price_1: 150, price_2: 200, price_3: 250, max_players: 3, active: true, sort_order: games.length + 1, accent: '#22f3ff', shape: 'logo', image_url: '' }} onSaved={() => { setAdding(false); reload(); }} onCancel={() => setAdding(false)} />}
         {games.map((g) => <GameRow key={g.id} game={g} onSaved={reload} />)}
       </div>
     </div>
@@ -94,8 +94,8 @@ function GameRow({ game, isNew, onSaved, onCancel }) {
           <label className="sm:col-span-2"><span className="hud mb-1 block text-mute">Tagline</span>{input('tagline')}</label>
           <label><span className="hud mb-1 block text-mute">Accent colour</span>
             <input type="color" className="h-[44px] w-full cursor-pointer border border-line bg-transparent" value={g.accent || '#ff1f3d'} onChange={(e) => setG({ ...g, accent: e.target.value })} /></label>
-          <label><span className="hud mb-1 block text-mute">Particle character</span>
-            <select className="field !min-h-[44px]" value={g.shape || 'controller'} onChange={(e) => setG({ ...g, shape: e.target.value })}>
+          <label><span className="hud mb-1 block text-mute">Hero dot formation</span>
+            <select className="field !min-h-[44px]" value={g.shape || 'logo'} onChange={(e) => setG({ ...g, shape: e.target.value })}>
               {SHAPES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select></label>
           <label className="sm:col-span-2 lg:col-span-4"><span className="hud mb-1 block text-mute">Description</span>

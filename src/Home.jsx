@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ParticleProvider } from './particles/ParticleStage.jsx';
 import { api, DEMO_MODE, friendlyError } from './lib/api.js';
-import { DEFAULT_SETTINGS } from './lib/booking.js';
-import { Cursor, DemoBadge, Footer, MobileBookBar, Nav } from './components/Chrome.jsx';
+import { clampPlayers, DEFAULT_SETTINGS } from './lib/booking.js';
+import { DemoBadge, Footer, Nav } from './components/Chrome.jsx';
 import Hero from './sections/Hero.jsx';
 import Games from './sections/Games.jsx';
 import Pricing from './sections/Pricing.jsx';
-import Booking from './sections/Booking.jsx';
 
 export default function Home() {
   const [games, setGames] = useState(null);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [error, setError] = useState(null);
-  const [prefill, setPrefill] = useState(null);
+  const [gameId, setGameId] = useState('');
+  const [players, setPlayers] = useState(1);
 
   useEffect(() => {
     let alive = true;
@@ -26,31 +25,30 @@ export default function Home() {
     return () => { alive = false; };
   }, []);
 
-  const onBook = useCallback((patch) => {
-    setPrefill({ ...patch, t: Date.now() });
-    document.getElementById('book')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, []);
+  // "Book" buttons below the hero pre-fill the booking card and scroll back to it
+  const onBook = useCallback(
+    (id, p) => {
+      if (id) setGameId(id);
+      if (p) {
+        const g = games?.find((x) => x.id === (id || gameId));
+        setPlayers(g ? clampPlayers(g, p) : p);
+      }
+      document.getElementById('book')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
+    [games, gameId],
+  );
 
   return (
-    <ParticleProvider>
-      <div className="grain relative">
-        <Cursor />
-        <Nav />
-        {error && (
-          <div role="alert" className="fixed inset-x-0 top-16 z-50 bg-blood px-4 py-2 text-center text-sm font-semibold md:top-20">
-            Couldn't load games: {error}
-          </div>
-        )}
-        <main>
-          <Hero settings={settings} />
-          <Games games={games} onBook={onBook} />
-          <Pricing games={games} onBook={onBook} />
-          <Booking games={games} settings={settings} prefill={prefill} />
-        </main>
-        <Footer settings={settings} />
-        <MobileBookBar />
-        {DEMO_MODE && <DemoBadge />}
-      </div>
-    </ParticleProvider>
+    <>
+      <Nav settings={settings} />
+      {error && <div role="alert" className="fixed inset-x-0 top-16 z-50 bg-blood px-4 py-2 text-center text-sm font-semibold">Couldn't load games: {error}</div>}
+      <main>
+        <Hero games={games} settings={settings} gameId={gameId} setGameId={setGameId} players={players} setPlayers={setPlayers} />
+        <Games games={games} onBook={onBook} />
+        <Pricing games={games} onBook={onBook} />
+      </main>
+      <Footer settings={settings} />
+      {DEMO_MODE && <DemoBadge />}
+    </>
   );
 }

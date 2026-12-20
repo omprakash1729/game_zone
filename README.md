@@ -1,6 +1,6 @@
 # GAME ZONE — Gaming Session Booking
 
-Customer site (`/`) with a WebGL particle hero that morphs between game characters as you scroll, live slot booking and a WhatsApp hand-off. Staff dashboard (`/admin`) for attendance, walk-ins, pricing and CSV export.
+Customer site (`/`) with a WebGL dot-formation hero built from the game artwork, a booking card right in the hero, live slot availability and a WhatsApp hand-off. Staff dashboard (`/admin`) for attendance, walk-ins, pricing and CSV export.
 
 **Stack:** React 19 · Vite · Tailwind CSS 4 · Framer Motion · Three.js (custom GLSL shader) · Supabase (Postgres + Auth)
 
@@ -59,27 +59,23 @@ Build with `npm run build` and host `dist/` on Vercel, Netlify or any static hos
 
 Prices are **per group per hour** (₹150 / ₹200 / ₹250 for 1 / 2 / 3 players). GTA VI starts at ₹10/hour and can be changed in *Games & pricing*.
 
-## Particle characters
+## Dot formations
 
-The eight formations (web-slinger, Norse warrior, basketball, ninja, assault operator, ghost operator, Vice sunset, controller) are drawn in code in [`src/particles/shapes.js`](src/particles/shapes.js) and sampled into particles. Brighter areas get more particles.
+The hero draws each game's character as a field of dots. The formations are sampled from transparent cut-outs in `public/characters/` (`vice`, `warrior`, `ninja`, `ball`, `car`, `samurai`); `logo` draws the GAME ZONE wordmark. Each game picks its formation in *Games & pricing → Hero dot formation*. Card artwork lives in `public/games/`.
 
-To use your own artwork for any formation, put a PNG or WebP **on a black or transparent background** in `public/characters/` and list it in `public/characters/manifest.json`:
-
-```json
-{ "web": "spidey.png", "warrior": "kratos.webp", "vice": "gta.png" }
-```
+To add or replace a formation, save a **transparent-background** PNG or WebP (around 640px) in `public/characters/` and add it to `SHAPE_FILES` in [`src/particles/shapes.js`](src/particles/shapes.js). Opaque areas get dots; brighter pixels get more of them.
 
 Only use artwork you have the rights to use.
 
-**Performance:** the site uses 26k particles on desktop and 6.5–9k on phones. Particle count and pixel ratio drop automatically if a device can't hold about 36fps, and rendering pauses in background tabs. Visitors who prefer reduced motion get static formations. Without WebGL, a static dotted 2D fallback is drawn. Booking never depends on the animation.
+**Performance:** about 16–22k dots on desktop and 7–9k on phones. Rendering pauses when the hero is off-screen or the tab is hidden. If WebGL is unavailable, the game artwork is shown instead. Booking never depends on the animation.
 
 ## Project map
 
 ```
 src/
   Home.jsx                 customer site
-  sections/                Hero, Games, Pricing, Booking
-  particles/               engine.js (Three.js + shader), shapes.js, ParticleStage.jsx
+  sections/                Hero, BookingCard, Games, Pricing
+  particles/               engine.js (Three.js + shader), shapes.js, ParticleCanvas.jsx
   admin/                   Admin.jsx (auth + tabs), Bookings.jsx, GamesAdmin.jsx, SettingsAdmin.jsx
   lib/booking.js           pricing, slots, overlap logic, WhatsApp message, CSV (pure + tested)
   lib/api.js               Supabase client; falls back to lib/demoStore.js in demo mode
