@@ -47,7 +47,7 @@ function GameScene({ game: g, index, games, onBook }) {
         <DotAnchor
           shape={g.shape || 'logo'}
           accent={g.accent}
-          className={`!absolute inset-x-5 top-[7%] h-[48%] lg:inset-x-auto lg:top-[6%] lg:h-[88%] lg:w-[60%] ${flip ? 'lg:left-6' : 'lg:right-6'}`}
+          className={`!absolute inset-x-5 top-[7%] h-[48%] lg:inset-x-auto lg:top-[6%] lg:h-[88%] lg:w-[57%] ${flip ? 'lg:left-6' : 'lg:right-6'}`}
         />
 
         <motion.div
@@ -55,17 +55,8 @@ function GameScene({ game: g, index, games, onBook }) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1] }}
-          className={`relative w-full max-w-[540px] ${flip ? 'lg:ml-auto' : ''}`}
+          className={`relative w-full max-w-[520px] [text-shadow:0_2px_14px_rgba(8,8,11,.95),0_0_2px_rgba(8,8,11,.8)] ${flip ? 'lg:ml-auto' : ''}`}
         >
-          {/* soft panel so text stays readable when dots drift behind it */}
-          <div aria-hidden="true" className="absolute -inset-5 rounded-[28px] sm:-inset-8"
-            style={{
-              background: 'radial-gradient(120% 100% at 30% 40%, rgba(8,8,11,.82), rgba(8,8,11,.6) 70%, rgba(8,8,11,.35))',
-              backdropFilter: 'blur(3px)',
-              WebkitBackdropFilter: 'blur(3px)',
-              boxShadow: `inset 0 1px 0 rgba(${neon},.22), 0 0 60px -20px rgba(${neon},.35)`,
-            }} />
-
           <span aria-hidden="true" className="pointer-events-none absolute -top-14 right-0 select-none font-display text-[120px] leading-none text-transparent sm:-top-20 sm:text-[170px]"
             style={{ WebkitTextStroke: `1px rgba(${neon},.28)` }}>
             {pad(index + 1)}
