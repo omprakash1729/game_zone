@@ -147,11 +147,13 @@ const dustVertex = /* glsl */ `
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a, b, t) => a + (b - a) * t;
 
+/** Dot budget per device: more dots = sharper characters, scaled down for phones and weak hardware. */
 export function pickParticleCount(width = window.innerWidth) {
   const cores = navigator.hardwareConcurrency || 4;
-  if (width < 640) return cores <= 4 ? 7000 : 9000;
-  if (width < 1024) return 14000;
-  return cores <= 4 ? 16000 : 22000;
+  const weak = cores <= 4 || (navigator.deviceMemory || 8) <= 4;
+  if (width < 640) return weak ? 11000 : 16000;
+  if (width < 1024) return weak ? 18000 : 26000;
+  return weak ? 28000 : 42000;
 }
 
 export class ParticleEngine {
@@ -204,7 +206,7 @@ export class ParticleEngine {
       uWander: { value: 1 },
       uMouse: { value: new THREE.Vector3(99, 99, 0) },
       uMouseStrength: { value: 0 },
-      uSize: { value: mobile ? 2.3 : 1.9 },
+      uSize: { value: mobile ? 1.85 : 1.45 },
       uOpacity: { value: 1 },
     };
     this.material = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: this.uniforms, transparent: true, depthWrite: false });
@@ -286,7 +288,9 @@ export class ParticleEngine {
 
   ensure(key) {
     if (this.shapes[key]) return Promise.resolve(this.shapes[key]);
-    this.loading[key] ||= loadShape(key, this.count, this.brand).then((s) => (this.shapes[key] = s));
+    const load = () => loadShape(key, this.count, this.brand, this.count > 24000 ? 820 : 600);
+    // one retry covers a worker that failed mid-job (sampling then runs on the main thread)
+    this.loading[key] ||= load().catch(load).then((s) => (this.shapes[key] = s));
     return this.loading[key];
   }
 
@@ -363,6 +367,20 @@ export class ParticleEngine {
     if (!run && this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
   }
 
+  /** If the device can't keep ~35fps, render at a lower pixel ratio (once). */
+  adapt(raw) {
+    if (this.adapted || document.hidden) return;
+    this.frames = (this.frames || 0) + 1;
+    this.slow = (this.slow || 0) + (raw > 0.028 ? 1 : 0);
+    if (this.frames < 120) return;
+    if (this.slow > 60 && this.renderer.getPixelRatio() > 1) {
+      this.renderer.setPixelRatio(1);
+      this.uniforms.uPixelRatio.value = 1;
+      this.resize();
+    }
+    this.adapted = true;
+  }
+
   /** Where the formation should sit, in world units, for the current anchor. */
   target() {
     const fit = this.fitTarget;
@@ -382,6 +400,7 @@ export class ParticleEngine {
     this.raf = requestAnimationFrame(this.tick);
     const raw = this.clock.getDelta();
     const dt = Math.min(raw, 0.05);
+    this.adapt(raw);
     if (!this.reduced) this.uniforms.uTime.value += dt;
     // morphs follow wall-clock time so slow devices still finish on time
     if (this.progress < 1) this.progress = Math.min(1, this.progress + Math.min(raw, 0.25) / this.duration);

@@ -75,6 +75,18 @@ export function Footer({ settings }) {
   );
 }
 
+/** Small label on preview (test) deployments so nobody mistakes them for the live site. */
+export function EnvBadge() {
+  // eslint-disable-next-line no-undef
+  const env = typeof __APP_ENV__ === 'string' ? __APP_ENV__ : 'local';
+  if (env !== 'preview') return null;
+  return (
+    <div className="pointer-events-none fixed left-1/2 top-[70px] z-[56] -translate-x-1/2 rounded-full bg-neon px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-black shadow-lg">
+      Test site
+    </div>
+  );
+}
+
 export function DemoBadge() {
   const [hide, setHide] = useState(false);
   if (!DEMO_MODE || hide) return null;

@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ParticleEngine, pickParticleCount } from './engine.js';
 import { SHAPE_FILES, SHAPE_KEYS } from './shapes.js';
 import { BRAND } from '../components/Chrome.jsx';
 
@@ -44,25 +43,35 @@ export function ParticleStage({ children }) {
 
   useEffect(() => {
     let e;
-    try {
-      e = new ParticleEngine(host.current, {
-        count: pickParticleCount(),
-        reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-        brand: BRAND,
-      });
-    } catch (err) {
-      console.warn('WebGL unavailable — showing static artwork', err);
-      setFailed(true);
-      return undefined;
-    }
-    engine.current = e;
-    if (new URLSearchParams(window.location.search).has('debug')) window.__gzEngine = e;
-    window.addEventListener('scroll', request, { passive: true });
-    window.addEventListener('resize', request);
-    request();
-    const t = setTimeout(() => e.preload(SHAPE_KEYS), 1200);
+    let cancelled = false;
+    let idle = 0;
+    // three.js loads as its own chunk after the page is usable, so booking never waits for it
+    import('./engine.js').then(({ ParticleEngine, pickParticleCount }) => {
+      if (cancelled) return;
+      try {
+        e = new ParticleEngine(host.current, {
+          count: pickParticleCount(),
+          reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          brand: BRAND,
+        });
+      } catch (err) {
+        console.warn('WebGL unavailable — showing static artwork', err);
+        setFailed(true);
+        return;
+      }
+      engine.current = e;
+      if (new URLSearchParams(window.location.search).has('debug')) window.__gzEngine = e;
+      window.addEventListener('scroll', request, { passive: true });
+      window.addEventListener('resize', request);
+      request();
+      // remaining formations are prepared when the browser is idle
+      const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+      idle = later(() => e.preload(SHAPE_KEYS), { timeout: 4000 });
+    }).catch(() => setFailed(true));
     return () => {
-      clearTimeout(t);
+      cancelled = true;
+      (window.cancelIdleCallback || clearTimeout)(idle);
+      if (!e) return;
       cancelAnimationFrame(frame.current);
       frame.current = 0;
       window.removeEventListener('scroll', request);

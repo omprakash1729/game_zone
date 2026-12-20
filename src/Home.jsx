@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, DEMO_MODE, friendlyError } from './lib/api.js';
 import { clampPlayers, DEFAULT_SETTINGS } from './lib/booking.js';
-import { DemoBadge, Footer, Nav } from './components/Chrome.jsx';
+import { DemoBadge, EnvBadge, Footer, Nav } from './components/Chrome.jsx';
 import { ParticleStage } from './particles/Stage.jsx';
 import Hero from './sections/Hero.jsx';
 import Pricing from './sections/Pricing.jsx';
@@ -56,6 +56,7 @@ export default function Home() {
       <div className="relative z-10"><Footer settings={settings} /></div>
       <FloatingBook onBook={onBook} />
       {DEMO_MODE && <DemoBadge />}
+      <EnvBadge />
     </ParticleStage>
   );
 }
