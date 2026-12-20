@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { fieldShape, loadShape } from './shapes.js';
 
+// One full-screen, fixed WebGL layer behind the page. Each section marks an "anchor" element;
+// the dots assemble into that section's character inside the anchor's box, then fly and
+// re-form when another section takes over. With no anchor in view they drift as loose dust.
+
+const EASE_GLSL = /* glsl */ `
+  float easeInOut(float t) { return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0; }
+`;
+
 const vertex = /* glsl */ `
   attribute vec3 aFrom;
   attribute vec3 aTo;
@@ -10,32 +18,38 @@ const vertex = /* glsl */ `
   uniform float uProgress;
   uniform float uTime;
   uniform float uScatter;
+  uniform float uWander;
+  uniform float uScaleInv;
   uniform vec3  uMouse;
   uniform float uMouseStrength;
   uniform float uSize;
   uniform float uPixelRatio;
   varying vec3  vColor;
   varying float vAlpha;
-
-  float easeInOut(float t) { return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0; }
+  ${EASE_GLSL}
 
   void main() {
     float t = clamp((uProgress - aRand.x * 0.35) / 0.65, 0.0, 1.0);
     float e = easeInOut(t);
     vec3 pos = mix(aFrom, aTo, e);
 
-    // dissolve: a soft outward drift mid-transition
+    // dissolve: dots lift off and swirl mid-transition
     float burst = sin(3.14159265 * e);
-    vec3 dir = normalize(vec3(aRand.y - 0.5, aRand.z - 0.5, (aRand.w - 0.5) * 2.0) + 1e-4);
-    pos += dir * burst * uScatter * (0.4 + aRand.w);
+    vec3 dir = normalize(vec3(aRand.y - 0.5, aRand.z - 0.5 + 0.35, (aRand.w - 0.5) * 2.0) + 1e-4);
+    pos += dir * burst * uScatter * (0.4 + aRand.w) * uScaleInv;
 
-    // gentle idle breathing
-    pos += vec3(sin(uTime * 0.6 + aRand.x * 40.0), cos(uTime * 0.5 + aRand.y * 40.0), 0.0) * 0.012;
+    // always-on roaming; one dot in ten wanders much further from its spot
+    float amp = (0.025 + step(0.9, aRand.w) * 0.2) * uWander * uScaleInv;
+    pos += vec3(
+      sin(uTime * (0.35 + aRand.y * 0.5) + aRand.x * 40.0),
+      cos(uTime * (0.30 + aRand.z * 0.5) + aRand.y * 40.0),
+      sin(uTime * 0.4 + aRand.z * 30.0) * 0.5
+    ) * amp;
 
     // cursor / touch push
     vec2 d = pos.xy - uMouse.xy;
-    float force = smoothstep(1.3, 0.0, length(d)) * uMouseStrength;
-    pos.xy += normalize(d + 1e-4) * force * 0.55;
+    float force = smoothstep(1.4 * uScaleInv, 0.0, length(d)) * uMouseStrength;
+    pos.xy += normalize(d + 1e-4) * force * 0.6 * uScaleInv;
 
     vColor = mix(aCFrom, aCTo, e);
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
@@ -56,6 +70,52 @@ const fragment = /* glsl */ `
   }
 `;
 
+// Embers: sparks and ash that keep rising off the current formation.
+const emberVertex = /* glsl */ `
+  attribute vec3 aFrom;
+  attribute vec3 aTo;
+  attribute vec3 aCFrom;
+  attribute vec3 aCTo;
+  attribute vec4 aSeed;
+  uniform float uProgress;
+  uniform float uTime;
+  uniform float uScaleInv;
+  uniform float uSize;
+  uniform float uPixelRatio;
+  uniform float uEmber;
+  varying vec3  vColor;
+  varying float vAlpha;
+  ${EASE_GLSL}
+
+  void main() {
+    float e = easeInOut(clamp((uProgress - aSeed.x * 0.35) / 0.65, 0.0, 1.0));
+    vec3 base = mix(aFrom, aTo, e);
+    float life = fract(uTime * (0.05 + aSeed.y * 0.09) + aSeed.z);
+    float rise = life * (1.2 + aSeed.w * 3.2);
+    float sway = sin(uTime * (0.5 + aSeed.x) + aSeed.y * 30.0) * 0.3 * life + (aSeed.w - 0.5) * life * 0.9;
+    vec3 pos = base + vec3(sway, rise, (aSeed.x - 0.5) * life) * uScaleInv;
+
+    vec3 c = mix(aCFrom, aCTo, e);
+    vec3 ember = mix(vec3(1.0, 0.42, 0.1), vec3(1.0, 0.85, 0.4), aSeed.y);
+    vColor = aSeed.w < 0.3 ? mix(c, vec3(0.6), 0.6) : mix(c, ember, 0.6);
+    vAlpha = smoothstep(0.0, 0.12, life) * (1.0 - life) * uEmber;
+
+    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = uSize * (0.9 + aSeed.w * 1.8) * (1.0 - life * 0.45) * uPixelRatio * (19.0 / -mv.z);
+  }
+`;
+
+const emberFragment = /* glsl */ `
+  varying vec3  vColor;
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    if (d > 0.5) discard;
+    gl_FragColor = vec4(vColor, smoothstep(0.5, 0.0, d) * vAlpha);
+  }
+`;
+
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -66,14 +126,13 @@ export function pickParticleCount(width = window.innerWidth) {
   return cores <= 4 ? 16000 : 22000;
 }
 
-/** WebGL particle portrait that lives inside `container` and morphs between image-based shapes. */
 export class ParticleEngine {
   constructor(container, { count, reducedMotion = false, brand }) {
     this.container = container;
     this.count = count;
     this.brand = brand;
     this.reduced = reducedMotion;
-    this.shapes = { field: fieldShape(count) };
+    this.shapes = {};
     this.loading = {};
 
     // throws when WebGL is unavailable — the caller shows static artwork instead
@@ -86,8 +145,9 @@ export class ParticleEngine {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
     this.camera.position.z = 19;
+    this.resize();
 
-    const f = this.shapes.field;
+    const f = (this.shapes.field = fieldShape(count, this.visW * 1.1, this.visH * 1.1));
     this.rand = new Float32Array(count * 4).map(() => Math.random());
     this.from = new Float32Array(f.pos);
     this.to = new Float32Array(f.pos);
@@ -102,56 +162,79 @@ export class ParticleEngine {
     g.setAttribute('aRand', new THREE.BufferAttribute(this.rand, 4));
     this.geometry = g;
 
-    this.uniforms = {
+    const mobile = window.innerWidth < 768;
+    // shared uniforms: both layers morph and drift in step
+    const shared = {
       uProgress: { value: 1 },
       uTime: { value: 0 },
-      uScatter: { value: 1.4 },
+      uScaleInv: { value: 1 },
+      uPixelRatio: { value: this.renderer.getPixelRatio() },
+    };
+    this.uniforms = {
+      ...shared,
+      uScatter: { value: 1.6 },
+      uWander: { value: 1 },
       uMouse: { value: new THREE.Vector3(99, 99, 0) },
       uMouseStrength: { value: 0 },
-      uSize: { value: window.innerWidth < 768 ? 2.3 : 1.9 },
-      uPixelRatio: { value: this.renderer.getPixelRatio() },
+      uSize: { value: mobile ? 2.3 : 1.9 },
       uOpacity: { value: 1 },
     };
-    this.material = new THREE.ShaderMaterial({
-      vertexShader: vertex,
-      fragmentShader: fragment,
-      uniforms: this.uniforms,
-      transparent: true,
-      depthWrite: false,
-    });
+    this.material = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: this.uniforms, transparent: true, depthWrite: false });
     this.points = new THREE.Points(g, this.material);
     this.points.frustumCulled = false;
+
+    // ember layer: a subset of dots that endlessly float up and fade like ash from a fire
+    const ne = (this.emberCount = mobile ? 700 : 1600);
+    this.emberIdx = Uint32Array.from({ length: ne }, () => Math.floor(Math.random() * count));
+    this.eFrom = new Float32Array(ne * 3);
+    this.eTo = new Float32Array(ne * 3);
+    this.eCFrom = new Float32Array(ne * 3);
+    this.eCTo = new Float32Array(ne * 3);
+    const eg = new THREE.BufferGeometry();
+    eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ne * 3), 3));
+    eg.setAttribute('aFrom', new THREE.BufferAttribute(this.eFrom, 3));
+    eg.setAttribute('aTo', new THREE.BufferAttribute(this.eTo, 3));
+    eg.setAttribute('aCFrom', new THREE.BufferAttribute(this.eCFrom, 3));
+    eg.setAttribute('aCTo', new THREE.BufferAttribute(this.eCTo, 3));
+    eg.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(ne * 4).map(() => Math.random()), 4));
+    this.emberGeometry = eg;
+    this.emberUniforms = { ...shared, uSize: { value: mobile ? 2.6 : 2.2 }, uEmber: { value: 0 } };
+    this.emberMaterial = new THREE.ShaderMaterial({
+      vertexShader: emberVertex, fragmentShader: emberFragment, uniforms: this.emberUniforms,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    this.embers = new THREE.Points(eg, this.emberMaterial);
+    this.embers.frustumCulled = false;
+    this.syncEmbers();
+
     this.group = new THREE.Group();
-    this.group.add(this.points);
+    this.group.add(this.points, this.embers);
     this.scene.add(this.group);
 
     this.current = 'field';
+    this.anchor = null;
+    this.fitTarget = null;
     this.wanted = null;
     this.progress = 1;
-    this.duration = this.reduced ? 0.01 : 1.8;
+    this.duration = this.reduced ? 0.01 : 1.9;
     this.scale = 1;
-    this.pointer = { x: 0, y: 0, inside: false };
-    this.visible = true;
+    this.flight = 0;
+    this.pointer = { x: 0, y: 0, active: false };
     this.clock = new THREE.Clock();
 
     this.onPointer = (e) => {
-      const r = container.getBoundingClientRect();
-      this.pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-      this.pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-      this.pointer.inside = Math.abs(this.pointer.x) <= 1 && Math.abs(this.pointer.y) <= 1;
+      this.pointer.x = e.clientX;
+      this.pointer.y = e.clientY;
+      this.pointer.active = e.pointerType === 'mouse';
     };
-    this.onLeave = () => { this.pointer.inside = false; };
+    this.onLeave = () => { this.pointer.active = false; };
     window.addEventListener('pointermove', this.onPointer, { passive: true });
-    container.addEventListener('pointerleave', this.onLeave);
+    document.documentElement.addEventListener('pointerleave', this.onLeave);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
-    // stop rendering entirely while the hero is scrolled away or the tab is hidden
-    this.io = new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; this.loop(); });
-    this.io.observe(container);
     this.onVisibility = () => this.loop();
     document.addEventListener('visibilitychange', this.onVisibility);
     this.tick = this.tick.bind(this);
-    this.resize();
     this.loop();
   }
 
@@ -166,11 +249,30 @@ export class ParticleEngine {
     keys.reduce((p, k) => p.then(() => this.ensure(k).catch(() => null)), Promise.resolve());
   }
 
-  async setShape(key) {
+  syncEmbers() {
+    const idx = this.emberIdx;
+    for (let i = 0; i < idx.length; i++) {
+      for (let k = 0; k < 3; k++) {
+        const j = idx[i] * 3 + k;
+        this.eFrom[i * 3 + k] = this.from[j];
+        this.eTo[i * 3 + k] = this.to[j];
+        this.eCFrom[i * 3 + k] = this.cFrom[j];
+        this.eCTo[i * 3 + k] = this.cTo[j];
+      }
+    }
+    for (const n of ['aFrom', 'aTo', 'aCFrom', 'aCTo']) this.emberGeometry.attributes[n].needsUpdate = true;
+  }
+
+  /** Form `key` inside `anchor` (an element); `'field'` with no anchor scatters the dots as dust. */
+  async setTarget(key, anchor = null) {
     this.wanted = key;
     let shape;
     try { shape = await this.ensure(key); } catch (e) { console.warn(e); return; }
-    if (this.wanted !== key || key === this.current || this.disposed) return;
+    if (this.wanted !== key || this.disposed) return;
+    if (anchor !== this.anchor) this.flight = 1.4;
+    this.anchor = anchor;
+    if (key === this.current) return;
+
     // snapshot the formation as it looks now, so an interrupted morph continues smoothly
     const p = this.progress;
     if (p < 1) {
@@ -189,26 +291,44 @@ export class ParticleEngine {
     this.to.set(shape.pos);
     this.cTo.set(shape.col);
     for (const n of ['aFrom', 'aTo', 'aCFrom', 'aCTo']) this.geometry.attributes[n].needsUpdate = true;
+    this.syncEmbers();
     this.current = key;
+    this.fitTarget = key === 'field' ? null : shape;
     this.progress = 0;
-    this.fitTarget = shape;
-    this.loop();
   }
 
   resize() {
-    const w = this.container.clientWidth || 1;
-    const h = this.container.clientHeight || 1;
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    this.vw = w;
+    this.vh = h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.visH = 2 * this.camera.position.z * Math.tan(THREE.MathUtils.degToRad(17.5));
     this.visW = this.visH * this.camera.aspect;
+    if (this.shapes?.field) this.shapes.field = fieldShape(this.count, this.visW * 1.1, this.visH * 1.1);
   }
 
   loop() {
-    const run = this.visible && !document.hidden && !this.disposed;
+    const run = !document.hidden && !this.disposed;
     if (run && !this.raf) { this.clock.getDelta(); this.raf = requestAnimationFrame(this.tick); }
     if (!run && this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+  }
+
+  /** Where the formation should sit, in world units, for the current anchor. */
+  target() {
+    const fit = this.fitTarget;
+    if (!fit || !this.anchor) return { x: 0, y: 0, s: 1 };
+    const r = this.anchor.getBoundingClientRect();
+    if (!r.width || !r.height) return { x: 0, y: 0, s: 1 };
+    const bw = (r.width / this.vw) * this.visW;
+    const bh = (r.height / this.vh) * this.visH;
+    return {
+      x: ((r.left + r.width / 2) / this.vw - 0.5) * this.visW,
+      y: -((r.top + r.height / 2) / this.vh - 0.5) * this.visH,
+      s: Math.min((bw * 0.95) / fit.w, (bh * 0.95) / fit.h),
+    };
   }
 
   tick() {
@@ -219,18 +339,31 @@ export class ParticleEngine {
     // morphs follow wall-clock time so slow devices still finish on time
     if (this.progress < 1) this.progress = Math.min(1, this.progress + Math.min(raw, 0.25) / this.duration);
     this.uniforms.uProgress.value = this.progress;
+    this.flight = Math.max(0, this.flight - dt);
 
-    const s = this.fitTarget ? Math.min((this.visW * 0.94) / this.fitTarget.w, (this.visH * 0.92) / this.fitTarget.h) : 1;
-    const k = 1 - Math.pow(0.002, dt);
-    this.scale = lerp(this.scale, s, k);
+    // glide toward the anchor: slower while flying to a new section, snappier while just scrolling
+    const t = this.target();
+    const k = 1 - Math.pow(this.flight > 0 ? 0.02 : 0.00002, dt);
     const g = this.group;
+    g.position.x = lerp(g.position.x, t.x, k);
+    g.position.y = lerp(g.position.y, t.y, k);
+    this.scale = lerp(this.scale, t.s, k);
     g.scale.setScalar(this.scale);
-    const live = this.pointer.inside && !this.reduced;
-    g.rotation.y = lerp(g.rotation.y, live ? this.pointer.x * 0.12 : 0, k);
-    g.rotation.x = lerp(g.rotation.x, live ? -this.pointer.y * 0.06 : 0, k);
+    const inv = 1 / Math.max(this.scale, 0.05);
+    this.uniforms.uScaleInv.value = inv;
 
-    this.uniforms.uMouse.value.set((this.pointer.x * this.visW) / 2 / this.scale, (this.pointer.y * this.visH) / 2 / this.scale, 0);
-    this.uniforms.uMouseStrength.value = lerp(this.uniforms.uMouseStrength.value, live ? 1 : 0, k * 0.5);
+    const field = this.current === 'field';
+    const kk = 1 - Math.pow(0.05, dt);
+    this.uniforms.uWander.value = lerp(this.uniforms.uWander.value, field ? 9 : 1, kk);
+    this.emberUniforms.uEmber.value = lerp(this.emberUniforms.uEmber.value, this.reduced ? 0 : field ? 0.35 : 1, kk);
+
+    // pointer in the group's local space
+    const live = this.pointer.active && !this.reduced;
+    const mx = (this.pointer.x / this.vw - 0.5) * this.visW;
+    const my = -(this.pointer.y / this.vh - 0.5) * this.visH;
+    this.uniforms.uMouse.value.set((mx - g.position.x) * inv, (my - g.position.y) * inv, 0);
+    this.uniforms.uMouseStrength.value = lerp(this.uniforms.uMouseStrength.value, live && !field ? 1 : 0, kk);
+    g.rotation.y = lerp(g.rotation.y, live ? ((mx - g.position.x) / this.visW) * 0.25 : 0, kk);
 
     this.renderer.render(this.scene, this.camera);
   }
@@ -239,12 +372,13 @@ export class ParticleEngine {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     window.removeEventListener('pointermove', this.onPointer);
-    this.container.removeEventListener('pointerleave', this.onLeave);
+    document.documentElement.removeEventListener('pointerleave', this.onLeave);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.ro.disconnect();
-    this.io.disconnect();
     this.geometry.dispose();
     this.material.dispose();
+    this.emberGeometry.dispose();
+    this.emberMaterial.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

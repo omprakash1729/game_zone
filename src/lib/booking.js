@@ -15,7 +15,7 @@ export const STATUS_LABEL = {
 };
 
 export const DEFAULT_SETTINGS = {
-  open_min: 600, // 10:00 AM
+  open_min: 660, // 11:00 AM
   close_min: 1380, // 11:00 PM
   slot_step_min: 60,
   stations: 1,
@@ -36,6 +36,11 @@ export function hourlyRate(game, players) {
   if (!game) return 0;
   const p = clampPlayers(game, players);
   return Number(game[`price_${p}`] ?? game.price_1 ?? 0);
+}
+
+/** True when a game costs the same for any group size (e.g. GTA VI). */
+export function isFlatRate(game) {
+  return !!game && Number(game.price_1) === Number(game.price_2) && Number(game.price_2) === Number(game.price_3);
 }
 
 export function totalFor(game, players, durationMin) {
@@ -164,7 +169,7 @@ export function validateBooking(f) {
   return e;
 }
 
-export function buildWhatsAppMessage(b) {
+export function buildWhatsAppMessage(b, { anyGroup = false } = {}) {
   return [
     'Hello Game Zone!',
     '',
@@ -178,7 +183,7 @@ export function buildWhatsAppMessage(b) {
     '',
     `Game: ${b.game_title}`,
     '',
-    `Players: ${b.players}`,
+    `Players: ${anyGroup ? 'Any group size (flat rate)' : b.players}`,
     '',
     `Booking Date: ${fmtDate(b.booking_date)}`,
     '',

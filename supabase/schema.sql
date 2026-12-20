@@ -11,7 +11,7 @@ create extension if not exists btree_gist with schema extensions;
 -- ---------------------------------------------------------------------
 create table if not exists public.availability_settings (
   id              int primary key default 1 check (id = 1),
-  open_min        int  not null default 600  check (open_min between 0 and 1439),   -- 10:00
+  open_min        int  not null default 660  check (open_min between 0 and 1439),   -- 11:00
   close_min       int  not null default 1380 check (close_min between 1 and 1440),  -- 23:00
   slot_step_min   int  not null default 60   check (slot_step_min in (30, 60)),
   stations        int  not null default 1    check (stations between 1 and 50),     -- consoles that can run in parallel
@@ -45,13 +45,13 @@ create table if not exists public.games (
 );
 
 insert into public.games (id, title, tagline, description, genre, price_1, price_2, price_3, max_players, sort_order, accent, shape, image_url) values
- ('gta-vi', 'GTA VI', 'Welcome back to Vice.', 'Neon nights, fast cars and a sun-drenched state full of trouble.', 'Open World · Crime', 10, 10, 10, 3, 1, '#ff4fa3', 'vice', '/games/gta-vi.webp'),
+ ('gta-vi', 'GTA VI', 'Welcome back to Vice.', 'Neon nights, fast cars and a sun-drenched state full of trouble.', 'Open World · Crime', 140, 140, 140, 3, 1, '#ff4fa3', 'vice', '/games/gta-vi.webp'),
  ('god-of-war-ragnarok', 'God of War Ragnarök', 'Fimbulwinter is ending.', 'Axe in hand, travel the Nine Realms in one of the most cinematic games ever made.', 'Action · Adventure', 150, 200, 250, 3, 2, '#e8443a', 'warrior', '/games/god-of-war-ragnarok.webp'),
  ('mortal-kombat-2', 'Mortal Kombat 2', 'Get over here.', 'Brutal one-on-one fights and finishers. Bring a rival and play first to five.', 'Fighting', 150, 200, 250, 3, 3, '#ffc400', 'ninja', '/games/mortal-kombat-2.webp'),
  ('nba-2k27', 'NBA 2K27', 'Run the court with your crew.', 'Pick your squad, call the plays and settle it on the hardwood.', 'Sports', 150, 200, 250, 3, 4, '#ff3b3b', 'ball', '/games/nba-2k27.webp'),
  ('asphalt-8', 'Asphalt 8: Airborne', 'Nitro on. Rivals off.', 'High-speed arcade racing with jumps, drifts and supercars. Race your friends head to head.', 'Racing', 150, 200, 250, 3, 5, '#ff3b30', 'car', '/games/asphalt-8.webp'),
  ('ghost-of-tsushima', 'Ghost of Tsushima', 'Honour dies on the battlefield.', 'Duel, sneak and ride across feudal Japan as the last samurai of Tsushima.', 'Action · Samurai', 150, 200, 250, 3, 6, '#e8e2d4', 'samurai', '/games/ghost-of-tsushima.webp'),
- ('spider-man-2', 'Marvel''s Spider-Man 2', 'Swing through a living New York.', 'Two heroes, one city. Web-swing across Manhattan and Brooklyn.', 'Action · Open World', 150, 200, 250, 3, 7, '#e62429', 'logo', null)
+ ('spider-man-2', 'Marvel''s Spider-Man 2', 'Swing through a living New York.', 'Two heroes, one city. Web-swing across Manhattan and Brooklyn.', 'Action · Open World', 150, 200, 250, 3, 7, '#e62429', 'spidey', null)
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------

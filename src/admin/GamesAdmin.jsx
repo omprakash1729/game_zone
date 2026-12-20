@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, friendlyError } from '../lib/api.js';
 import { fmtMoney } from '../lib/booking.js';
 
-const SHAPES = ['vice', 'warrior', 'ninja', 'ball', 'car', 'samurai', 'logo'];
+const SHAPES = ['vice', 'warrior', 'ninja', 'ball', 'car', 'samurai', 'spidey', 'logo'];
 const int = (v) => Math.max(0, Math.round(Number(v) || 0));
 
 export default function GamesAdmin({ games, reload }) {

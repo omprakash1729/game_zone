@@ -17,8 +17,8 @@ export function Logo({ className = '' }) {
 
 const LINKS = [
   ['Book', '#book'],
-  ['Games', '#games'],
   ['Pricing', '#pricing'],
+  ['Games', '#games'],
 ];
 
 export function Nav({ settings }) {
@@ -79,9 +79,10 @@ export function DemoBadge() {
   const [hide, setHide] = useState(false);
   if (!DEMO_MODE || hide) return null;
   return (
-    <div className="fixed bottom-3 left-3 z-[55] flex max-w-[340px] items-start gap-3 rounded-xl border border-acid/30 bg-ink/95 p-3 text-xs">
-      <p className="text-mute"><span className="font-semibold text-acid">Demo mode.</span> Bookings are saved in this browser only until Supabase is connected.</p>
-      <button type="button" onClick={() => setHide(true)} aria-label="Dismiss" className="text-mute hover:text-bone">✕</button>
+    <div className="fixed left-4 top-[72px] z-[55] flex sm:bottom-4 sm:top-auto items-center gap-2 rounded-full border border-acid/30 bg-ink/95 py-1.5 pl-3 pr-2 text-[11px]"
+      title="Bookings are saved in this browser only until Supabase is connected.">
+      <span className="font-semibold text-acid">Demo mode</span>
+      <button type="button" onClick={() => setHide(true)} aria-label="Dismiss demo notice" className="px-1 text-mute hover:text-bone">✕</button>
     </div>
   );
 }

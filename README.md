@@ -1,6 +1,6 @@
 # GAME ZONE — Gaming Session Booking
 
-Customer site (`/`) with a WebGL dot-formation hero built from the game artwork, a booking card right in the hero, live slot availability and a WhatsApp hand-off. Staff dashboard (`/admin`) for attendance, walk-ins, pricing and CSV export.
+Customer site (`/`) with a full-page WebGL dot layer built from the game artwork (characters re-form section to section as you scroll, with embers rising off them), a 3-step booking card in the hero, live slot availability and a WhatsApp hand-off. Staff dashboard (`/admin`) for attendance, walk-ins, pricing and CSV export.
 
 **Stack:** React 19 · Vite · Tailwind CSS 4 · Framer Motion · Three.js (custom GLSL shader) · Supabase (Postgres + Auth)
 
@@ -57,11 +57,11 @@ Build with `npm run build` and host `dist/` on Vercel, Netlify or any static hos
 - **Games & pricing**: edit prices for 1/2/3 players, show or hide games, set artwork URLs, accent colours and particle characters, or add new games.
 - **Settings**: opening hours, slot interval, stations, how many days ahead customers can book, and the WhatsApp number.
 
-Prices are **per group per hour** (₹150 / ₹200 / ₹250 for 1 / 2 / 3 players). GTA VI starts at ₹10/hour and can be changed in *Games & pricing*.
+Prices are **per group per hour** (₹150 / ₹200 / ₹250 for 1 / 2 / 3 players). GTA VI is a flat ₹140/hour for any group size (the booking card skips the players question when all three prices match). Opening hours default to 11 AM – 11 PM. Both can be changed in the dashboard.
 
 ## Dot formations
 
-The hero draws each game's character as a field of dots. The formations are sampled from transparent cut-outs in `public/characters/` (`vice`, `warrior`, `ninja`, `ball`, `car`, `samurai`); `logo` draws the GAME ZONE wordmark. Each game picks its formation in *Games & pricing → Hero dot formation*. Card artwork lives in `public/games/`.
+The hero draws each game's character as a field of dots. The formations are sampled from transparent cut-outs in `public/characters/` (`vice`, `warrior`, `ninja`, `ball`, `car`, `samurai`); `logo` draws the GAME ZONE wordmark. Each game picks its formation in *Games & pricing → Hero dot formation*; `spidey` draws the Spider-Man 2 title in dots. Card artwork lives in `public/games/`.
 
 To add or replace a formation, save a **transparent-background** PNG or WebP (around 640px) in `public/characters/` and add it to `SHAPE_FILES` in [`src/particles/shapes.js`](src/particles/shapes.js). Opaque areas get dots; brighter pixels get more of them.
 
@@ -74,8 +74,8 @@ Only use artwork you have the rights to use.
 ```
 src/
   Home.jsx                 customer site
-  sections/                Hero, BookingCard, Games, Pricing
-  particles/               engine.js (Three.js + shader), shapes.js, ParticleCanvas.jsx
+  sections/                Hero, BookingCard, Pricing, Showcase (one screen per game), FinalCta
+  particles/               engine.js (Three.js + shader), shapes.js, Stage.jsx (fixed layer + <DotAnchor>)
   admin/                   Admin.jsx (auth + tabs), Bookings.jsx, GamesAdmin.jsx, SettingsAdmin.jsx
   lib/booking.js           pricing, slots, overlap logic, WhatsApp message, CSV (pure + tested)
   lib/api.js               Supabase client; falls back to lib/demoStore.js in demo mode

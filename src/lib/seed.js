@@ -7,7 +7,7 @@ export const SEED_GAMES = [
     id: 'gta-vi', title: 'GTA VI', genre: 'Open World · Crime',
     tagline: 'Welcome back to Vice.',
     description: 'Neon nights, fast cars and a sun-drenched state full of trouble.',
-    ...STD, price_1: 10, price_2: 10, price_3: 10, sort_order: 1, accent: '#ff4fa3', shape: 'vice', image_url: '/games/gta-vi.webp',
+    ...STD, price_1: 140, price_2: 140, price_3: 140, sort_order: 1, accent: '#ff4fa3', shape: 'vice', image_url: '/games/gta-vi.webp',
   },
   {
     id: 'god-of-war-ragnarok', title: 'God of War Ragnarök', genre: 'Action · Adventure',
@@ -43,6 +43,6 @@ export const SEED_GAMES = [
     id: 'spider-man-2', title: "Marvel's Spider-Man 2", genre: 'Action · Open World',
     tagline: 'Swing through a living New York.',
     description: 'Two heroes, one city. Web-swing across Manhattan and Brooklyn.',
-    ...STD, sort_order: 7, accent: '#e62429', shape: 'logo', image_url: null,
+    ...STD, sort_order: 7, accent: '#e62429', shape: 'spidey', image_url: null,
   },
 ];

@@ -21,7 +21,7 @@ export const SHAPE_FILES = {
   car: '/characters/car.webp',
   samurai: '/characters/samurai.webp',
 };
-export const SHAPE_KEYS = [...Object.keys(SHAPE_FILES), 'logo'];
+export const SHAPE_KEYS = [...Object.keys(SHAPE_FILES), 'spidey', 'logo'];
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -42,18 +42,26 @@ function canvasFromImage(img, maxDim = 420) {
   return c;
 }
 
-async function logoCanvas(text) {
+/** Text formations: key → lines and colour. 'logo' uses the shop name. */
+const TEXT_SHAPES = {
+  logo: (brand) => ({ lines: brand.split(' '), color: '#ffc400' }),
+  spidey: () => ({ lines: ['SPIDER-MAN', '2'], color: '#e62429' }),
+};
+
+async function textCanvas(lines, color) {
   try { await document.fonts.load('400 120px "Russo One"'); } catch { /* fall back to system font */ }
   const c = document.createElement('canvas');
-  c.width = 420; c.height = 260;
+  c.width = 480; c.height = 300;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.fillStyle = '#ffc400';
+  ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const [a, b] = text.split(' ');
-  ctx.font = '400 118px "Russo One", Impact, sans-serif';
-  ctx.fillText(a, 210, 72);
-  ctx.fillText(b || '', 210, 190);
+  const longest = Math.max(...lines.map((l) => l.length));
+  const size = Math.min(120, Math.floor(860 / Math.max(4, longest)));
+  ctx.font = `400 ${size}px "Russo One", Impact, sans-serif`;
+  const gap = size * 1.05;
+  const top = 150 - ((lines.length - 1) * gap) / 2;
+  lines.forEach((l, i) => ctx.fillText(l, 240, top + i * gap, 460));
   return c;
 }
 
@@ -109,21 +117,23 @@ export function sampleCanvas(canvas, count, seed = 1) {
 }
 
 export async function loadShape(key, count, brand = 'GAME ZONE') {
-  const canvas = key === 'logo' ? await logoCanvas(brand) : canvasFromImage(await loadImage(SHAPE_FILES[key]));
+  const text = TEXT_SHAPES[key]?.(brand);
+  const canvas = text ? await textCanvas(text.lines, text.color) : canvasFromImage(await loadImage(SHAPE_FILES[key]));
   return sampleCanvas(canvas, count, key.length * 97 + 13);
 }
 
-/** Loose drifting dots used before the first formation assembles. */
-export function fieldShape(count, seed = 7) {
+/** Loose dust that fills a w×h world-unit area, used between formations. */
+export function fieldShape(count, w = 26, h = 18, seed = 7) {
   const rnd = rng(seed);
   const pos = new Float32Array(count * 3);
   const col = new Float32Array(count * 3);
+  // most of the dust is dim so it never competes with the text on top
   for (let k = 0; k < count; k++) {
-    pos[k * 3] = (rnd() - 0.5) * 26;
-    pos[k * 3 + 1] = (rnd() - 0.5) * 18;
-    pos[k * 3 + 2] = (rnd() - 0.5) * 6;
-    const v = 0.25 + rnd() * 0.3;
-    col[k * 3] = v; col[k * 3 + 1] = v; col[k * 3 + 2] = v * 1.05;
+    pos[k * 3] = (rnd() - 0.5) * w;
+    pos[k * 3 + 1] = (rnd() - 0.5) * h;
+    pos[k * 3 + 2] = (rnd() - 0.5) * 4;
+    const v = rnd() < 0.25 ? 0.35 + rnd() * 0.3 : 0.12 + rnd() * 0.1;
+    col[k * 3] = v * 1.05; col[k * 3 + 1] = v * 0.95; col[k * 3 + 2] = v * 0.85;
   }
-  return { pos, col, w: 10, h: 10 };
+  return { pos, col, w, h };
 }

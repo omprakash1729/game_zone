@@ -16,7 +16,7 @@ export default function Pricing({ games, onBook }) {
   const { standard, specials } = useMemo(() => splitPricing(games || []), [games]);
   if (!standard) return null;
   return (
-    <section id="pricing" className="mx-auto max-w-[1320px] scroll-mt-16 px-5 pb-20 lg:px-8 lg:pb-28">
+    <section id="pricing" className="mx-auto max-w-[1320px] scroll-mt-20 px-5 py-12 lg:px-8 lg:py-20">
       <div className="card grid gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_1.4fr] lg:items-center">
         <div>
           <p className="hud text-brand">Pricing</p>
@@ -24,6 +24,7 @@ export default function Pricing({ games, onBook }) {
           <p className="mt-3 max-w-sm text-sm text-mute">
             One price for the whole group, based on how many players are on the controllers. Two friends for one hour pay {fmtMoney(standard.price_2)} in total.
           </p>
+          <button type="button" onClick={() => onBook()} className="btn mt-6">Book a slot</button>
         </div>
         <div>
           <div className="grid grid-cols-3 gap-3">
@@ -37,7 +38,7 @@ export default function Pricing({ games, onBook }) {
           </div>
           {specials.map((g) => (
             <button key={g.id} type="button" onClick={() => onBook(g.id)} className="mt-3 flex w-full items-center justify-between rounded-2xl border border-line bg-steel px-4 py-3 text-left transition-colors hover:border-brand/60">
-              <span className="text-sm"><span className="font-semibold">{g.title}</span> <span className="text-mute">· special rate{g.price_1 === g.price_3 ? ', any group size' : ''}</span></span>
+              <span className="text-sm"><span className="font-semibold">{g.title}</span> <span className="text-mute">· {g.price_1 === g.price_3 ? 'any number of players' : 'special rate'}</span></span>
               <span className="font-display text-xl" style={{ color: g.accent }}>{fmtMoney(g.price_1)}<span className="text-xs text-mute">/hr</span></span>
             </button>
           ))}
