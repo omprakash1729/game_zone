@@ -31,16 +31,16 @@ export function Nav({ settings }) {
   }, []);
   const wa = String(settings.whatsapp_number || '').replace(/\D/g, '');
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-colors ${scrolled ? 'border-b border-line bg-ink/85 backdrop-blur-md' : 'border-b border-transparent'}`}>
-      <nav className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-5 lg:px-8">
+    <header className="fixed inset-x-3 top-3 z-50 sm:inset-x-5">
+      <nav className={`glass mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 rounded-2xl pl-4 pr-2 transition-[background-color] sm:pl-5 ${scrolled ? '!bg-ink/40' : ''}`}>
         <a href="#top" aria-label={`${BRAND} home`}><Logo /></a>
         <div className="flex items-center gap-1 sm:gap-2">
           {LINKS.map(([label, href]) => (
-            <a key={href} href={href} className="hidden rounded-lg px-3 py-2 text-sm font-medium text-mute transition-colors hover:text-bone sm:block">
+            <a key={href} href={href} className="hidden rounded-xl px-3 py-2 text-sm font-medium text-bone/70 transition-colors hover:bg-white/5 hover:text-bone sm:block">
               {label}
             </a>
           ))}
-          <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="btn btn-ghost !min-h-[40px] !px-3.5 !text-[13px]">
+          <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="btn btn-ghost !min-h-[40px] !rounded-xl !px-3.5 !text-[13px]">
             <WaIcon /> <span className="hidden sm:inline">WhatsApp</span>
           </a>
         </div>
@@ -81,7 +81,7 @@ export function EnvBadge() {
   const env = typeof __APP_ENV__ === 'string' ? __APP_ENV__ : 'local';
   if (env !== 'preview') return null;
   return (
-    <div className="pointer-events-none fixed left-1/2 top-[70px] z-[56] -translate-x-1/2 rounded-full bg-neon px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-black shadow-lg">
+    <div className="pointer-events-none fixed left-1/2 top-[76px] z-[56] -translate-x-1/2 rounded-full bg-neon px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-black shadow-lg">
       Test site
     </div>
   );

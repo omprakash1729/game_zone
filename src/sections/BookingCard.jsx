@@ -144,7 +144,7 @@ export default function BookingCard({ games, settings, gameId, setGameId, player
   }
 
   return (
-    <div ref={cardRef} className="card relative scroll-mt-20 overflow-hidden !bg-coal/95 p-4 shadow-2xl shadow-black/60 backdrop-blur sm:p-5">
+    <div ref={cardRef} className="glass glass-edge scroll-mt-24 overflow-hidden rounded-[24px] p-4 sm:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-xl">Book a slot</h2>
         <p className="text-xs text-mute">Takes under a minute</p>
@@ -157,7 +157,7 @@ export default function BookingCard({ games, settings, gameId, setGameId, player
           return (
             <li key={label}>
               <button type="button" disabled={n >= step} onClick={() => goTo(n)} aria-current={n === step ? 'step' : undefined} className="w-full text-left disabled:cursor-default">
-                <span className={`block h-1 rounded-full transition-colors ${n <= step ? 'bg-brand' : 'bg-line'}`} />
+                <span className={`block h-1 rounded-full transition-colors ${n <= step ? 'bg-brand shadow-[0_0_10px_rgba(255,196,0,.7)]' : 'bg-white/10'}`} />
                 <span className={`mt-1.5 block text-[11px] font-semibold ${n === step ? 'text-bone' : n < step ? 'text-brand' : 'text-mute'}`}>
                   {n}. {label}
                 </span>
@@ -195,12 +195,12 @@ export default function BookingCard({ games, settings, gameId, setGameId, player
                         )}
                       </button>
                     ))
-                    : Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[4/3.9] animate-pulse rounded-[10px] bg-steel" />)}
+                    : Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[4/3.9] animate-pulse rounded-[10px] bg-white/5" />)}
                 </div>
               </Section>
 
               {flat ? (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-steel px-4 py-3">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.045] px-4 py-3">
                   <div>
                     <p className="text-sm font-semibold">Any number of players</p>
                     <p className="text-xs text-mute">One flat price for {game.title}</p>
@@ -282,9 +282,9 @@ export default function BookingCard({ games, settings, gameId, setGameId, player
                     {passedSome && <p className="text-[11px] text-mute">Earlier times today have already passed.</p>}
                   </div>
                 ) : loading ? (
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-11 animate-pulse rounded-[10px] bg-steel" />)}</div>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-11 animate-pulse rounded-[10px] bg-white/5" />)}</div>
                 ) : (
-                  <div className="rounded-xl border border-line bg-steel px-4 py-4 text-sm">
+                  <div className="rounded-xl border border-white/10 bg-white/[.045] px-4 py-4 text-sm">
                     <p className="font-semibold">No free times {date === now.date ? 'left today' : `on ${fmtDate(date, { weekday: 'long' })}`}{durationMin > 60 ? ` for a ${fmtDuration(durationMin)} session` : ''}.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {durationMin > 60 && <button type="button" className="btn btn-ghost !min-h-[38px] !text-[13px]" onClick={() => setDuration(60)}>Try 1 hour</button>}
@@ -305,7 +305,7 @@ export default function BookingCard({ games, settings, gameId, setGameId, player
 
           {step === 3 && (
             <form onSubmit={submit} noValidate className="space-y-4">
-              <div className="flex gap-3 rounded-xl border border-line bg-steel p-3">
+              <div className="flex gap-3 rounded-xl border border-white/10 bg-white/[.045] p-3">
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg" style={{ background: `linear-gradient(135deg, ${game?.accent}66, #111116)` }}>
                   {game?.image_url && <img src={game.image_url} alt="" className="h-full w-full object-cover" />}
                 </div>
@@ -323,13 +323,13 @@ export default function BookingCard({ games, settings, gameId, setGameId, player
               </Section>
               <Section title="Mobile number" error={errors.phone}>
                 <div className="flex gap-2">
-                  <span className="grid min-h-[48px] place-items-center rounded-[10px] border border-line bg-steel px-3 text-sm text-mute">+91</span>
+                  <span className="grid min-h-[48px] place-items-center rounded-[10px] border border-white/10 bg-white/[.045] px-3 text-sm text-mute">+91</span>
                   <input className="field" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" maxLength={14}
                     aria-label="Mobile number" value={phone} aria-invalid={!!errors.phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d ]/g, ''))} />
                 </div>
               </Section>
 
-              <div className="border-t border-line pt-4">
+              <div className="border-t border-white/10 pt-4">
                 <div className="mb-3 flex items-baseline justify-between">
                   <span className="text-sm text-mute">Total, pay at the shop</span>
                   <span className="font-display text-2xl">{fmtMoney(total)}</span>
@@ -370,10 +370,10 @@ function Section({ title, aside, error, children }) {
 
 function Footer({ label, value, action, back }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
+    <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
       <div className="flex min-w-0 items-center gap-2">
         {back && (
-          <button type="button" onClick={back} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-line text-mute hover:text-bone">
+          <button type="button" onClick={back} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-white/10 bg-white/[.045] text-mute hover:text-bone">
             <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4" /></svg>
           </button>
         )}
@@ -408,7 +408,7 @@ function SuccessModal({ done, onClose }) {
       className="fixed inset-0 z-[80] grid place-items-end bg-black/75 p-0 backdrop-blur-sm sm:place-items-center sm:p-4"
       role="dialog" aria-modal="true" aria-labelledby="done-title">
       <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ duration: 0.3 }}
-        className="card w-full !rounded-b-none p-6 sm:max-w-md sm:!rounded-b-[18px]">
+        className="glass glass-edge w-full rounded-t-[24px] p-6 sm:max-w-md sm:rounded-[24px]">
         <p className="hud text-acid">Slot held</p>
         <h3 id="done-title" className="mt-2 font-display text-3xl">{b.booking_code}</h3>
         <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-acid/10 px-3 py-1 text-xs font-semibold text-acid">
@@ -418,7 +418,7 @@ function SuccessModal({ done, onClose }) {
           Send the pre-filled WhatsApp message to finish. Your booking is confirmed once we reply.
           {!done.opened && ' Your browser blocked the pop-up, so tap the button below.'}
         </p>
-        <dl className="mt-4 divide-y divide-line rounded-xl bg-steel px-4 text-sm">
+        <dl className="mt-4 divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[.045] px-4 text-sm">
           {rows.map(([k, v]) => (
             <div key={k} className="flex justify-between py-2"><dt className="text-mute">{k}</dt><dd className="font-semibold">{v}</dd></div>
           ))}
