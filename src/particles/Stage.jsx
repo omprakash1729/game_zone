@@ -12,7 +12,7 @@ const StageContext = createContext(null);
 export function ParticleStage({ children }) {
   const host = useRef(null);
   const engine = useRef(null);
-  const anchors = useRef(new Map()); // element → shape key
+  const anchors = useRef(new Map()); // element → { key, accent }
   const active = useRef({ el: undefined, key: undefined });
   const frame = useRef(0);
   const [failed, setFailed] = useState(false);
@@ -24,14 +24,15 @@ export function ParticleStage({ children }) {
     const vh = window.innerHeight;
     let best = null;
     let bestDist = Infinity;
-    for (const [el, key] of anchors.current) {
+    for (const [el, { key, accent }] of anchors.current) {
       if (!key) continue;
       const r = el.getBoundingClientRect();
       if (!r.height || r.bottom < vh * 0.28 || r.top > vh * 0.72) continue;
       const dist = Math.abs(r.top + r.height / 2 - vh / 2);
-      if (dist < bestDist) { bestDist = dist; best = [el, key]; }
+      if (dist < bestDist) { bestDist = dist; best = [el, key, accent]; }
     }
-    const [el, key] = best || [null, 'field'];
+    const [el, key, accent] = best || [null, 'field', null];
+    e.setTint(accent); // background dust glows in the active game's colour
     if (el === active.current.el && key === active.current.key) return;
     active.current = { el, key };
     e.setTarget(key, el);
@@ -85,8 +86,8 @@ export function ParticleStage({ children }) {
   const ctx = useMemo(
     () => ({
       failed,
-      register(el, key) {
-        anchors.current.set(el, key);
+      register(el, key, accent) {
+        anchors.current.set(el, { key, accent });
         // the same anchor changing shape (hero showcase) must re-trigger even if it stays active
         if (active.current.el === el) active.current.key = undefined;
         request();
@@ -108,10 +109,10 @@ export function ParticleStage({ children }) {
 }
 
 /** A box where a section's character forms. Shows the plain cut-out when WebGL is unavailable. */
-export function DotAnchor({ shape, className = '' }) {
+export function DotAnchor({ shape, accent = null, className = '' }) {
   const ref = useRef(null);
   const ctx = useContext(StageContext);
-  useEffect(() => ctx?.register(ref.current, shape), [ctx, shape]);
+  useEffect(() => ctx?.register(ref.current, shape, accent), [ctx, shape, accent]);
   return (
     <div ref={ref} aria-hidden="true" className={`relative ${className}`}>
       {ctx?.failed && SHAPE_FILES[shape] && (

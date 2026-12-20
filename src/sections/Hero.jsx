@@ -34,7 +34,7 @@ export default function Hero({ games, settings, gameId, setGameId, players, setP
           </h1>
           <p className="mt-3 max-w-md text-sm text-mute sm:text-[15px]">Pick a game, choose a time and confirm on WhatsApp. That's it.</p>
 
-          <DotAnchor shape={shown?.shape || 'logo'} className="mt-4 h-[34svh] min-h-[230px] lg:h-[clamp(240px,calc(100svh-23rem),540px)]" />
+          <DotAnchor shape={shown?.shape || 'logo'} accent={shown?.accent || '#ffc400'} className="mt-4 h-[34svh] min-h-[230px] lg:h-[clamp(240px,calc(100svh-23rem),540px)]" />
 
           <p className="mt-3 text-sm" aria-live="polite">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-mute">{gameId ? 'Your pick' : 'Now showing'}</span>

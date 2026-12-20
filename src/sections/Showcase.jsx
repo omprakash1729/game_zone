@@ -5,7 +5,6 @@ import { GAME_COPY } from '../lib/gameCopy.js';
 import { shortTitle } from './BookingCard.jsx';
 
 const pad = (n) => String(n).padStart(2, '0');
-const INK = '8,8,11';
 
 /** One full screen per game: the dots form the character big on one side, a gradient keeps the text readable. */
 export default function Showcase({ games, onBook }) {
@@ -24,66 +23,72 @@ export default function Showcase({ games, onBook }) {
   );
 }
 
+/** "#ff4fa3" → "255,79,163" for rgba() */
+const rgb = (hex) => {
+  const h = (hex || '#ffc400').replace('#', '');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',');
+};
+
 function GameScene({ game: g, index, games, onBook }) {
   const flip = index % 2 === 1; // odd scenes put the character on the left
   const flat = isFlatRate(g);
   const copy = GAME_COPY[g.id] || {};
-  const fade = flip ? 270 : 90;
+  const neon = rgb(g.accent);
   return (
-    <article id={`game-${g.id}`} aria-labelledby={`title-${g.id}`} className="relative flex min-h-[100svh] scroll-mt-16 overflow-hidden">
-      {/* the character: huge, bleeding off the side */}
-      <DotAnchor
-        shape={g.shape || 'logo'}
-        className={`!absolute inset-x-0 top-[3%] h-[54%] lg:inset-x-auto lg:top-[4%] lg:h-[92%] lg:w-[66%] ${flip ? 'lg:left-[-5%]' : 'lg:right-[-5%]'}`}
-      />
+    <article id={`game-${g.id}`} aria-labelledby={`title-${g.id}`} className="relative scroll-mt-16">
+      {/* Character and text share one centred column, so the gap never grows on wide screens and
+          nothing leaves the screen. No full-width overlays here: they showed as lines between sections. */}
+      <div className="relative mx-auto flex min-h-[100svh] max-w-[1320px] flex-col justify-end px-5 pb-14 pt-20 lg:flex-row lg:items-center lg:justify-start lg:px-8 lg:py-20">
+        {/* mild neon glow in the game's colour, fading to nothing well inside the section */}
+        <div aria-hidden="true"
+          className={`pointer-events-none absolute top-[8%] h-[52%] w-full lg:top-[10%] lg:h-[80%] lg:w-[64%] ${flip ? 'left-0' : 'right-0'}`}
+          style={{ background: `radial-gradient(closest-side, rgba(${neon},.16), rgba(${neon},.06) 55%, transparent)`, mixBlendMode: 'screen' }} />
 
-      {/* readable side: gradient over the dots (bottom-up on phones, side-on on desktop) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 lg:hidden"
-        style={{ background: `linear-gradient(0deg, rgb(${INK}) 0%, rgba(${INK},.94) 38%, rgba(${INK},.45) 54%, transparent 70%)` }} />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block"
-        style={{ background: `linear-gradient(${fade}deg, rgb(${INK}) 0%, rgba(${INK},.92) 30%, rgba(${INK},.4) 46%, transparent 60%)` }} />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-24" style={{ background: `linear-gradient(180deg, rgb(${INK}), transparent)` }} />
+        <DotAnchor
+          shape={g.shape || 'logo'}
+          accent={g.accent}
+          className={`!absolute inset-x-5 top-[7%] h-[48%] lg:inset-x-auto lg:top-[6%] lg:h-[88%] lg:w-[60%] ${flip ? 'lg:left-6' : 'lg:right-6'}`}
+        />
 
-      {/* vertical genre label on the outer edge */}
-      <p aria-hidden="true" className={`hud absolute top-1/2 hidden -translate-y-1/2 text-mute/50 [writing-mode:vertical-rl] lg:block ${flip ? 'right-6' : 'left-6 rotate-180'}`}>
-        {g.genre} · PS5
-      </p>
-
-      {/* scene tracker */}
-      <nav aria-label="Games" className={`absolute top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-2 lg:flex ${flip ? 'left-6' : 'right-6'}`}>
-        {games.map((x, j) => (
-          <a key={x.id} href={`#game-${x.id}`} aria-label={x.title} aria-current={j === index ? 'true' : undefined}
-            className={`block h-[3px] rounded-full transition-all ${j === index ? 'w-8 bg-brand' : 'w-4 bg-line hover:bg-mute'}`} />
-        ))}
-      </nav>
-
-      <div className="relative z-10 mx-auto flex w-full max-w-[1320px] items-end px-5 pb-14 pt-[46svh] lg:items-center lg:px-16 lg:py-24">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: false, amount: 0.4 }}
+          viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1] }}
-          className={`relative w-full max-w-xl ${flip ? 'lg:ml-auto' : ''}`}
+          className={`relative w-full max-w-[540px] ${flip ? 'lg:ml-auto' : ''}`}
         >
-          <span aria-hidden="true" className="pointer-events-none absolute -top-16 left-0 select-none font-display text-[150px] leading-none text-transparent sm:-top-24 sm:text-[220px]"
-            style={{ WebkitTextStroke: '1px rgba(255,255,255,.08)' }}>
+          {/* soft panel so text stays readable when dots drift behind it */}
+          <div aria-hidden="true" className="absolute -inset-5 rounded-[28px] sm:-inset-8"
+            style={{
+              background: 'radial-gradient(120% 100% at 30% 40%, rgba(8,8,11,.82), rgba(8,8,11,.6) 70%, rgba(8,8,11,.35))',
+              backdropFilter: 'blur(3px)',
+              WebkitBackdropFilter: 'blur(3px)',
+              boxShadow: `inset 0 1px 0 rgba(${neon},.22), 0 0 60px -20px rgba(${neon},.35)`,
+            }} />
+
+          <span aria-hidden="true" className="pointer-events-none absolute -top-14 right-0 select-none font-display text-[120px] leading-none text-transparent sm:-top-20 sm:text-[170px]"
+            style={{ WebkitTextStroke: `1px rgba(${neon},.28)` }}>
             {pad(index + 1)}
           </span>
 
           <p className="hud relative text-mute">
             <span style={{ color: g.accent }}>{pad(index + 1)}</span> / {pad(games.length)}
-            <span className="mx-2 inline-block h-px w-6 bg-line align-middle" />
+            <span className="mx-2 inline-block h-px w-6 align-middle" style={{ background: `rgba(${neon},.6)` }} />
             {g.genre}
           </p>
-          <h3 id={`title-${g.id}`} className="relative mt-3 font-display text-[42px] leading-[1.02] sm:text-6xl lg:text-7xl">{g.title}</h3>
-          {g.tagline && <p className="relative mt-4 text-lg font-semibold sm:text-xl" style={{ color: g.accent === '#e8e2d4' ? '#f2f2f0' : g.accent }}>{g.tagline}</p>}
-          {g.description && <p className="relative mt-3 text-base leading-relaxed text-bone/85 sm:text-[17px]">{g.description}</p>}
-          {copy.story && <p className="relative mt-2 text-[15px] leading-relaxed text-mute sm:text-base">{copy.story}</p>}
+          <h3 id={`title-${g.id}`} className="relative mt-3 font-display text-[40px] leading-[1.02] sm:text-6xl lg:text-[64px]">{g.title}</h3>
+          {g.tagline && (
+            <p className="relative mt-4 text-lg font-semibold sm:text-xl" style={{ color: `rgb(${neon})`, textShadow: `0 0 18px rgba(${neon},.45)` }}>{g.tagline}</p>
+          )}
+          {g.description && <p className="relative mt-3 text-base leading-relaxed text-bone/90 sm:text-[17px]">{g.description}</p>}
+          {copy.story && <p className="relative mt-2 text-[15px] leading-relaxed text-bone/65 sm:text-base">{copy.story}</p>}
 
           {copy.highlights && (
-            <ul className="relative mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-bone/80">
+            <ul className="relative mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-bone/85">
               {copy.highlights.map((h) => (
-                <li key={h} className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full" style={{ background: g.accent }} />{h}</li>
+                <li key={h} className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: g.accent, boxShadow: `0 0 8px rgba(${neon},.9)` }} />{h}
+                </li>
               ))}
             </ul>
           )}
@@ -103,18 +108,27 @@ function GameScene({ game: g, index, games, onBook }) {
           </div>
 
           <div className="relative mt-7 flex flex-wrap items-center gap-4">
-            <button type="button" onClick={() => onBook(g.id)} className="btn">
+            <button type="button" onClick={() => onBook(g.id)} className="btn" style={{ boxShadow: `0 0 24px -6px rgba(${neon},.7)` }}>
               Book {shortTitle(g)}
               <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" /></svg>
             </button>
             {g.image_url && (
               <div className="hidden items-center gap-3 sm:flex">
-                <img src={g.image_url} alt="" loading="lazy" className="h-12 w-[84px] rounded-lg border border-line object-cover" />
+                <img src={g.image_url} alt="" loading="lazy" className="h-12 w-[84px] rounded-lg object-cover" style={{ border: `1px solid rgba(${neon},.35)` }} />
                 <span className="text-xs leading-tight text-mute">On PS5<br />big screen</span>
               </div>
             )}
           </div>
         </motion.div>
+
+        {/* scene tracker on the character's side, clear of the text */}
+        <nav aria-label="Games" className={`absolute top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-2 lg:flex ${flip ? 'left-0' : 'right-0 items-end'}`}>
+          {games.map((x, j) => (
+            <a key={x.id} href={`#game-${x.id}`} aria-label={x.title} aria-current={j === index ? 'true' : undefined}
+              className="block h-[3px] rounded-full transition-all"
+              style={j === index ? { width: 28, background: g.accent, boxShadow: `0 0 10px rgba(${neon},.8)` } : { width: 14, background: '#26262e' }} />
+          ))}
+        </nav>
       </div>
     </article>
   );

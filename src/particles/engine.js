@@ -124,6 +124,8 @@ const dustVertex = /* glsl */ `
   uniform float uSize;
   uniform float uPixelRatio;
   uniform float uDust;
+  uniform vec3  uTint;
+  uniform float uTintAmt;
   varying vec3  vColor;
   varying float vAlpha;
   void main() {
@@ -138,6 +140,7 @@ const dustVertex = /* glsl */ `
     float edge = smoothstep(0.0, 0.08, fy) * smoothstep(1.0, 0.9, fy);
     vAlpha = (0.25 + 0.55 * aSeed.w) * twinkle * edge * uDust;
     vColor = mix(vec3(0.78, 0.76, 0.72), vec3(1.0, 0.78, 0.35), step(0.86, aSeed.w));
+    vColor = mix(vColor, uTint, uTintAmt * (0.35 + 0.65 * aSeed.x));
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = uSize * (0.6 + aSeed.w * 0.9) * uPixelRatio * (19.0 / -mv.z);
@@ -249,6 +252,8 @@ export class ParticleEngine {
       uView: { value: new THREE.Vector2(this.visW * 1.1, this.visH * 1.1) },
       uSize: { value: mobile ? 2.2 : 1.8 },
       uDust: { value: 1 },
+      uTint: { value: new THREE.Color('#ffc400') },
+      uTintAmt: { value: 0 },
     };
     this.dustMaterial = new THREE.ShaderMaterial({ vertexShader: dustVertex, fragmentShader: emberFragment, uniforms: this.dustUniforms, transparent: true, depthWrite: false });
     this.dust = new THREE.Points(dg, this.dustMaterial);
@@ -367,6 +372,11 @@ export class ParticleEngine {
     if (!run && this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
   }
 
+  /** Mild neon tint for the background dust; `null` returns it to neutral. */
+  setTint(hex) {
+    this.tintTarget = hex ? new THREE.Color(hex) : null;
+  }
+
   /** If the device can't keep ~35fps, render at a lower pixel ratio (once). */
   adapt(raw) {
     if (this.adapted || document.hidden) return;
@@ -421,6 +431,9 @@ export class ParticleEngine {
     const field = this.current === 'field';
     const kk = 1 - Math.pow(0.05, dt);
     this.uniforms.uWander.value = lerp(this.uniforms.uWander.value, field ? 9 : 1, kk);
+    const tint = this.dustUniforms.uTint.value;
+    if (this.tintTarget) tint.lerp(this.tintTarget, kk * 0.6);
+    this.dustUniforms.uTintAmt.value = lerp(this.dustUniforms.uTintAmt.value, this.tintTarget ? 0.75 : 0, kk * 0.6);
     this.emberUniforms.uEmber.value = lerp(this.emberUniforms.uEmber.value, this.reduced ? 0 : field ? 0.35 : 1, kk);
 
     // pointer in the group's local space
